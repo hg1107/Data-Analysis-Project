@@ -17,15 +17,15 @@ SQL Functions Used:
 SELECT
     order_date,
     total_sales,
-    SUM(total_sales) OVER (PARTITION BY YEAR(order_date) ORDER BY order_date) AS running_total_sales
+    SUM(total_sales) OVER (PARTITION BY EXTRACT(YEAR FROM order_date) ORDER BY order_date) AS running_total_sales
 FROM
 (
     SELECT
-        DATETRUNC(month, order_date) AS order_date,
+        DATE_TRUNC('month', order_date) AS order_date,
         SUM(sales_amount)            AS total_sales
     FROM gold.fact_sales
     WHERE order_date IS NOT NULL
-    GROUP BY DATETRUNC(month, order_date)
+    GROUP BY DATE_TRUNC('month', order_date)
 ) t;
 
 -- Calculate the total sales per year
@@ -38,10 +38,10 @@ SELECT
 FROM
 (
     SELECT
-        DATETRUNC(year, order_date) AS order_date,
+        DATE_TRUNC('year', order_date) AS order_date,
         SUM(sales_amount)           AS total_sales,
         AVG(price)                  AS avg_price
     FROM gold.fact_sales
     WHERE order_date IS NOT NULL
-    GROUP BY DATETRUNC(year, order_date)
-) t
+    GROUP BY DATE_TRUNC('year', order_date)
+) t;

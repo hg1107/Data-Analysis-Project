@@ -23,9 +23,7 @@ Highlights:
 -- =============================================================================
 -- Create Report: gold.report_products
 -- =============================================================================
-IF OBJECT_ID('gold.report_products', 'V') IS NOT NULL
-    DROP VIEW gold.report_products;
-GO
+DROP VIEW IF EXISTS gold.report_products;
 
 CREATE VIEW gold.report_products AS
 
@@ -60,13 +58,14 @@ SELECT
     category,
     subcategory,
     cost,
-    DATEDIFF(MONTH, MIN(order_date), MAX(order_date))               AS lifespan,
+    (EXTRACT(YEAR FROM MAX(order_date)) - EXTRACT(YEAR FROM MIN(order_date))) * 12
+        + EXTRACT(MONTH FROM MAX(order_date)) - EXTRACT(MONTH FROM MIN(order_date)) AS lifespan,
     MAX(order_date)                                                 AS last_sale_date,
     COUNT(DISTINCT order_number)                                    AS total_orders,
     COUNT(DISTINCT customer_key)                                    AS total_customers,
     SUM(sales_amount)                                               AS total_sales,
     SUM(quantity)                                                   AS total_quantity,
-    ROUND(AVG(CAST(sales_amount AS FLOAT) / NULLIF(quantity, 0)),1) AS avg_selling_price
+    ROUND(AVG(sales_amount::numeric / NULLIF(quantity, 0)), 1)      AS avg_selling_price
 FROM base_query
 
 GROUP BY
@@ -87,7 +86,8 @@ SELECT
     subcategory,
     cost,
     last_sale_date,
-    DATEDIFF(MONTH, last_sale_date, GETDATE()) AS recency_in_months,
+    (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM last_sale_date)) * 12
+        + EXTRACT(MONTH FROM CURRENT_DATE) - EXTRACT(MONTH FROM last_sale_date) AS recency_in_months,
     CASE
         WHEN total_sales > 50000 THEN 'High-Performer'
         WHEN total_sales >= 10000 THEN 'Mid-Range'
@@ -101,14 +101,14 @@ SELECT
     avg_selling_price,
     -- Average Order Revenue (AOR)
     CASE
-        WHEN total_orders = 0 THEN 0
-        ELSE total_sales / total_orders
+        WHEN total_orders = 0 THEN 0::numeric
+        ELSE total_sales::numeric / total_orders
     END AS avg_order_revenue,
 
     -- Average Monthly Revenue
     CASE
-        WHEN lifespan = 0 THEN total_sales
-        ELSE total_sales / lifespan
+        WHEN lifespan = 0 THEN total_sales::numeric
+        ELSE total_sales::numeric / lifespan
     END AS avg_monthly_revenue
 
-FROM product_aggregations
+FROM product_aggregations;

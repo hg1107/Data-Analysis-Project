@@ -24,9 +24,7 @@ Highlights:
 -- =============================================================================
 -- Create Report: gold.report_customers
 -- =============================================================================
-IF OBJECT_ID('gold.report_customers', 'V') IS NOT NULL
-    DROP VIEW gold.report_customers;
-GO
+DROP VIEW IF EXISTS gold.report_customers;
 
 CREATE VIEW gold.report_customers AS
 
@@ -43,7 +41,7 @@ SELECT
     c.customer_key,
     c.customer_number,
     CONCAT(c.first_name, ' ', c.last_name) AS customer_name,
-    DATEDIFF(year, c.birthdate, GETDATE()) age
+    EXTRACT(YEAR FROM age(CURRENT_DATE, c.birthdate))::int AS age
 FROM gold.fact_sales f
 LEFT JOIN gold.dim_customers c
     ON c.customer_key = f.customer_key
@@ -63,7 +61,8 @@ SELECT
     SUM(quantity)                                     AS total_quantity,
     COUNT(DISTINCT product_key)                       AS total_products,
     MAX(order_date)                                   AS last_order_date,
-    DATEDIFF(month, MIN(order_date), MAX(order_date)) AS lifespan
+    (EXTRACT(YEAR FROM MAX(order_date)) - EXTRACT(YEAR FROM MIN(order_date))) * 12
+        + EXTRACT(MONTH FROM MAX(order_date)) - EXTRACT(MONTH FROM MIN(order_date)) AS lifespan
 FROM base_query
 GROUP BY
     customer_key,
@@ -90,18 +89,19 @@ SELECT
         ELSE 'New'
     END                                         AS customer_segment,
     last_order_date,
-    DATEDIFF(month, last_order_date, GETDATE()) AS recency,
+    (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM last_order_date)) * 12
+        + EXTRACT(MONTH FROM CURRENT_DATE) - EXTRACT(MONTH FROM last_order_date) AS recency,
     total_orders,
     total_sales,
     total_quantity,
     total_products,
     lifespan,
     -- Compute average order value (AOV)
-    CASE WHEN total_orders = 0 THEN 0
-        ELSE total_sales / total_orders
+    CASE WHEN total_orders = 0 THEN 0::numeric
+        ELSE total_sales::numeric / total_orders
     END AS avg_order_value,
     -- Compute average monthly spend
-    CASE WHEN lifespan = 0 THEN total_sales
-        ELSE total_sales / lifespan
+    CASE WHEN lifespan = 0 THEN total_sales::numeric
+        ELSE total_sales::numeric / lifespan
     END AS avg_monthly_spend
-FROM customer_aggregation
+FROM customer_aggregation;

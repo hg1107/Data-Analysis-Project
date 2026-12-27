@@ -18,7 +18,7 @@ SQL Functions Used:
 to both the average sales performance of the product and the previous year's sales */
 WITH yearly_product_sales AS (
     SELECT
-        YEAR(f.order_date)  AS order_year,
+        EXTRACT(YEAR FROM f.order_date)::int AS order_year,
         p.product_name,
         SUM(f.sales_amount) AS current_sales
     FROM gold.fact_sales f
@@ -26,7 +26,7 @@ WITH yearly_product_sales AS (
         ON f.product_key = p.product_key
     WHERE f.order_date IS NOT NULL
     GROUP BY
-        YEAR(f.order_date),
+        EXTRACT(YEAR FROM f.order_date),
         p.product_name
 )
 SELECT
