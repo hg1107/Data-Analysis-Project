@@ -51,6 +51,7 @@ WITH customer_spending AS (
     FROM gold.fact_sales f
     LEFT JOIN gold.dim_customers c
         ON f.customer_key = c.customer_key
+    WHERE order_date IS NOT NULL
     GROUP BY c.customer_key
 )
 SELECT
